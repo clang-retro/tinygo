@@ -116,7 +116,7 @@ func TestBuild(t *testing.T) {
 	oneWasmTarget := []string{"wasip1", "wasip3"}
 	tests := []platTest{
 		{name: "aggregatestorage.go", wasmTargets: oneWasmTarget},
-		{name: "alias.go", wasmTargets: oneWasmTarget},
+		{name: "alias.go", wasmTargets: oneWasmTarget, one64BitLinux: true},
 		{name: "atomic.go", schedulers: allSchedulers, wasmTargets: oneWasmTarget},
 		{name: "binop.go", wasmTargets: oneWasmTarget},
 		{name: "calls.go", wasmTargets: oneWasmTarget},
@@ -128,7 +128,7 @@ func TestBuild(t *testing.T) {
 		{name: "coreassign.go", schedulers: []string{"cores"}},
 		{name: "coreswake.go", schedulers: []string{"cores"}},
 		{name: "embed/"},
-		{name: "emptystring.go", wasmTargets: oneWasmTarget},
+		{name: "emptystring.go", wasmTargets: oneWasmTarget, one64BitLinux: true},
 		{name: "finalizer.go"},
 		{name: "finalizerbits.go"},
 		{name: "finalizeridle.go"},
@@ -140,19 +140,19 @@ func TestBuild(t *testing.T) {
 		{name: "gc.go", schedulers: allSchedulers, wasmTargets: oneWasmTarget},
 		{name: "gcstacks.go"},
 		{name: "generics.go", wasmTargets: oneWasmTarget},
-		{name: "go1.21.go", wasmTargets: oneWasmTarget},
-		{name: "go1.22/", wasmTargets: oneWasmTarget},
+		{name: "go1.21.go", wasmTargets: oneWasmTarget, one64BitLinux: true},
+		{name: "go1.22/", wasmTargets: oneWasmTarget, one64BitLinux: true},
 		{name: "go1.23/", schedulers: allSchedulers, wasmTargets: oneWasmTarget},
-		{name: "go1.27/", wasmTargets: oneWasmTarget},
-		{name: "go1.27.go", wasmTargets: oneWasmTarget},
+		{name: "go1.27/", wasmTargets: oneWasmTarget, one64BitLinux: true},
+		{name: "go1.27.go", wasmTargets: oneWasmTarget, one64BitLinux: true},
 		{name: "goroutine-waves.go", schedulers: allSchedulers},
 		// This test compares output order, which needs a cooperative scheduler.
 		{name: "goroutines.go", schedulers: []string{"asyncify", "tasks"}},
 		{name: "init.go", schedulers: allSchedulers},
-		{name: "init_multi.go", wasmTargets: oneWasmTarget},
-		{name: "init_addressbytes.go", wasmTargets: oneWasmTarget},
-		{name: "init_misaligned.go", wasmTargets: oneWasmTarget},
-		{name: "init_pointerstore.go", wasmTargets: oneWasmTarget},
+		{name: "init_multi.go", wasmTargets: oneWasmTarget, one64BitLinux: true},
+		{name: "init_addressbytes.go", wasmTargets: oneWasmTarget, one64BitLinux: true},
+		{name: "init_misaligned.go", wasmTargets: oneWasmTarget, one64BitLinux: true},
+		{name: "init_pointerstore.go", wasmTargets: oneWasmTarget, one64BitLinux: true},
 		{name: "interface-blank.go", wasmTargets: oneWasmTarget},
 		{name: "interface.go", schedulers: allSchedulers},
 		{name: "makeslice.go", wasmTargets: oneWasmTarget},
@@ -162,26 +162,26 @@ func TestBuild(t *testing.T) {
 		{name: "map_bigkey.go", wasmTargets: oneWasmTarget},
 		{name: "math.go"},
 		{name: "mathbits.go", wasmTargets: oneWasmTarget},
-		{name: "oldgo/", wasmTargets: oneWasmTarget},
-		{name: "print.go", wasmTargets: oneWasmTarget},
-		{name: "promoted.go", wasmTargets: oneWasmTarget},
+		{name: "oldgo/", wasmTargets: oneWasmTarget, one64BitLinux: true},
+		{name: "print.go", wasmTargets: oneWasmTarget, one64BitLinux: true},
+		{name: "promoted.go", wasmTargets: oneWasmTarget, one64BitLinux: true},
 		{name: "reflect.go", wasmTargets: oneWasmTarget},
 		{name: "signal.go"},
 		{name: "signalnotify.go", schedulers: allSchedulers},
 		{name: "slice.go", wasmTargets: oneWasmTarget},
 		{name: "slicebounds.go", wasmTargets: oneWasmTarget},
-		{name: "slicegrow.go", wasmTargets: oneWasmTarget},
-		{name: "sort.go", wasmTargets: oneWasmTarget},
+		{name: "slicegrow.go", wasmTargets: oneWasmTarget, one64BitLinux: true},
+		{name: "sort.go", wasmTargets: oneWasmTarget, one64BitLinux: true},
 		{name: "stdlib.go", schedulers: allSchedulers},
 		{name: "string.go", wasmTargets: oneWasmTarget},
-		{name: "stringfrombytes.go", wasmTargets: oneWasmTarget},
+		{name: "stringfrombytes.go", wasmTargets: oneWasmTarget, one64BitLinux: true},
 		{name: "stringfrombytes_stress.go", schedulers: allSchedulers},
-		{name: "structs.go", wasmTargets: oneWasmTarget},
+		{name: "structs.go", wasmTargets: oneWasmTarget, one64BitLinux: true},
 		{name: "sync-contention.go", schedulers: allSchedulers, wasmTargets: oneWasmTarget},
 		{name: "timer_node_reuse_gc.go", schedulers: allSchedulers},
 		{name: "timers.go", schedulers: allSchedulers},
-		{name: "typealias.go", wasmTargets: oneWasmTarget},
-		{name: "zeroalloc.go", wasmTargets: oneWasmTarget},
+		{name: "typealias.go", wasmTargets: oneWasmTarget, one64BitLinux: true},
+		{name: "zeroalloc.go", wasmTargets: oneWasmTarget, one64BitLinux: true},
 	}
 
 	if *testTarget != "" {
@@ -515,6 +515,10 @@ func TestBuild(t *testing.T) {
 			t.Run("cgo-realloc", func(t *testing.T) {
 				runTest("cgo-realloc/", options, t, nil, nil)
 			})
+			t.Run("WorkingDirectory", func(t *testing.T) {
+				t.Parallel()
+				testWASIWorkingDirectory(t, "wasip1", nil)
+			})
 
 			// Test that -gc=leaking reuses the stacks of exited goroutines.
 			t.Run("goroutines-leaking", func(t *testing.T) {
@@ -537,6 +541,14 @@ func TestBuild(t *testing.T) {
 			t.Parallel()
 			runPlatTests(optionsFromTarget("wasip2", sema), tests, t)
 			runGCStackTests(t, optionsFromTarget("wasip2", sema))
+			t.Run("WorkingDirectory", func(t *testing.T) {
+				t.Parallel()
+				testWASIWorkingDirectory(t, "wasip2", nil)
+			})
+			t.Run("ComponentWorkingDirectory", func(t *testing.T) {
+				t.Parallel()
+				testWASIComponentWorkingDirectory(t, "wasip2", nil)
+			})
 		})
 		t.Run("WASIp3", func(t *testing.T) {
 			if llvm.VersionMajor < 23 {
@@ -546,6 +558,14 @@ func TestBuild(t *testing.T) {
 			runPlatTests(optionsFromTarget("wasip3", sema), tests, t)
 			runGCLivenessTest(optionsFromTarget("wasip3", sema), t)
 			runGCStackTests(t, optionsFromTarget("wasip3", sema))
+			t.Run("WorkingDirectory", func(t *testing.T) {
+				t.Parallel()
+				testWASIWorkingDirectory(t, "wasip3", wasip3WasmtimeFlags)
+			})
+			t.Run("ComponentWorkingDirectory", func(t *testing.T) {
+				t.Parallel()
+				testWASIComponentWorkingDirectory(t, "wasip3", wasip3WasmtimeFlags)
+			})
 		})
 	}
 
@@ -723,6 +743,10 @@ type platTest struct {
 	// wasmTargets lists the WebAssembly targets that the program runs on.
 	// An empty list means all of them. The -target flag ignores this list.
 	wasmTargets []string
+
+	// one64BitLinux skips the program on the 64-bit Linux architecture that is
+	// not the host. Its main package has the same IR on linux/amd64 and linux/arm64.
+	one64BitLinux bool
 }
 
 func runPlatTests(options compileopts.Options, tests []platTest, t *testing.T) {
@@ -758,6 +782,9 @@ func runPlatTests(options compileopts.Options, tests []platTest, t *testing.T) {
 			continue
 		}
 		if isWebAssembly && *testTarget == "" && len(test.wasmTargets) != 0 && !slices.Contains(test.wasmTargets, options.Target) {
+			continue
+		}
+		if test.one64BitLinux && options.GOOS == "linux" && options.GOARCH != goenv.Get("GOARCH") && (options.GOARCH == "amd64" || options.GOARCH == "arm64") {
 			continue
 		}
 		if name == "timer_node_reuse_gc.go" {
