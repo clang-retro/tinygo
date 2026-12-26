@@ -76,7 +76,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ninja-build ccache clang lld dosbox
           python3 -m venv "$HOME/venv"
-          "$HOME/venv/bin/pip" install amitools machine68k
+          "$HOME/venv/bin/pip" install amitools machine68k greenlet
           echo "$HOME/venv/bin" >> "$GITHUB_PATH"
       - name: Find the clang-retro LLVM commit
         id: llvm
@@ -86,15 +86,17 @@ jobs:
           git init -q llvm
           git -C llvm fetch -q --depth 1 https://github.com/clang-retro/llvm ${{ steps.llvm.outputs.sha }}
           git -C llvm checkout -q FETCH_HEAD
+      # Save the caches right after the build, so that a test failure does not
+      # discard them.
       - name: Restore the LLVM build
         id: cache-llvm
-        uses: actions/cache@v5
+        uses: actions/cache/restore@v5
         with:
           path: llvm-build
           key: llvm-build-${{ env.LLVM_CACHE_VERSION }}-${{ steps.llvm.outputs.sha }}
       - name: Restore ccache
         if: steps.cache-llvm.outputs.cache-hit != 'true'
-        uses: actions/cache@v5
+        uses: actions/cache/restore@v5
         with:
           path: ~/.cache/ccache
           key: ccache-${{ env.LLVM_CACHE_VERSION }}-${{ steps.llvm.outputs.sha }}
@@ -122,6 +124,18 @@ jobs:
           find llvm-build -name CMakeFiles -type d -prune -exec rm -rf {} +
           rm -f llvm-build/lib/libclang.so* llvm-build/lib/libclang-cpp.so*
           ccache -s
+      - name: Save ccache
+        if: steps.cache-llvm.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: ~/.cache/ccache
+          key: ccache-${{ env.LLVM_CACHE_VERSION }}-${{ steps.llvm.outputs.sha }}
+      - name: Save the LLVM build
+        if: steps.cache-llvm.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: llvm-build
+          key: llvm-build-${{ env.LLVM_CACHE_VERSION }}-${{ steps.llvm.outputs.sha }}
       - name: Build TinyGo
         run: make tinygo LLVM_BUILDDIR=llvm-build CLANG_SRC=llvm/clang LLD_SRC=llvm/lld LLVM_TAG=$LLVM_TAG
       - name: Install the clang-retro toolchain

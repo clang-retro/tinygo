@@ -97,7 +97,7 @@ CLANGRETRO=/path/to/clang-retro-linux-x86_64 \
     misc/clangretro/run-tests.sh amigaos amigaos-68020 amigaos-68040 msdos
 ```
 
-You must install vamos (`pip install amitools machine68k`) and DOSBox.
+You must install vamos (`pip install amitools machine68k greenlet`) and DOSBox.
 
 The `clang-retro` workflow runs this script. On a pull request, it tests only
 the targets that the changes affect. On a push to `main`, it tests all
