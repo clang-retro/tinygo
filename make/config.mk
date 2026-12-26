@@ -7,6 +7,9 @@ LLVM_PROJECTDIR ?= llvm-project
 CLANG_SRC ?= $(LLVM_PROJECTDIR)/clang
 LLD_SRC ?= $(LLVM_PROJECTDIR)/lld
 
+# The go-llvm build tag that matches the LLVM version of LLVM_BUILDDIR.
+LLVM_TAG ?= llvm22
+
 ifeq ($(OS),Windows_NT)
     # avoid calling uname on Windows
     uname := Windows_NT

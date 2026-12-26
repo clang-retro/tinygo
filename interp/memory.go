@@ -1620,7 +1620,9 @@ func (r *runner) getLLVMTypeFromLayout(layoutValue value) llvm.Type {
 
 	// Create the LLVM type.
 	pointerSize := layoutValue.len(r)
-	pointerAlignment := r.targetData.PrefTypeAlignment(r.dataPtrType)
+	// The compiler uses the ABI alignment of a pointer as the word size of the
+	// GC layout. The preferred alignment can be bigger (for example on m68k).
+	pointerAlignment := r.targetData.ABITypeAlignment(r.dataPtrType)
 	var fields []llvm.Type
 	for i := 0; i < int(objectSizeWords); {
 		if bitmap.Bit(i) != 0 {

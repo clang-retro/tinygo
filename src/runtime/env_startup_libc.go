@@ -1,4 +1,4 @@
-//go:build darwin || windows || wasip1 || (linux && !baremetal && !tinygo.wasm && !nintendoswitch)
+//go:build darwin || windows || wasip1 || (linux && !baremetal && !tinygo.wasm && !tinygo.libcos)
 
 package runtime
 

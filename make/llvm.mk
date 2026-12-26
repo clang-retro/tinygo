@@ -42,6 +42,12 @@ MD5SUM ?= md5sum
 
 # Libraries that should be linked in for the statically linked Clang.
 CLANG_LIB_NAMES = clangAnalysis clangAnalysisLifetimeSafety clangAPINotes clangAST clangASTMatchers clangBasic clangCodeGen clangCrossTU clangDriver clangDynamicASTMatchers clangEdit clangExtractAPI clangFormat clangFrontend clangFrontendTool clangHandleCXX clangHandleLLVM clangIndex clangInstallAPI clangLex clangOptions clangParse clangRewrite clangRewriteFrontend clangSema clangSerialization clangSupport clangTooling clangToolingASTDiff clangToolingCore clangToolingInclusions
+# LLVM 24 split clang into more libraries, and clang CodeGen uses the LLVM
+# ABI library.
+ifneq ($(filter llvm15 llvm16 llvm17 llvm18 llvm19 llvm20 llvm21 llvm22 llvm23,$(LLVM_TAG)),$(LLVM_TAG))
+CLANG_LIB_NAMES += clangCodeGenUtils clangDependencyScanning clangUnifiedSymbolResolution clangScalableStaticAnalysisAnalyses clangScalableStaticAnalysisCore clangScalableStaticAnalysisFrontend clangScalableStaticAnalysisSourceTransformation
+LLVM_COMPONENTS += abi
+endif
 CLANG_LIBS = $(START_GROUP) $(addprefix -l,$(CLANG_LIB_NAMES)) $(END_GROUP) -lstdc++
 
 # Libraries that should be linked in for the statically linked LLD.

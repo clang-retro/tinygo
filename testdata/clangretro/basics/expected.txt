@@ -1,0 +1,6 @@
+Hello from TinyGo on clang-retro
+brown=1 dog=1 end=1 fox=1 jumps=1 lazy=1 over=1 quick=1 the=3 
+rect 12.000
+circle 12.566
+sum int: 10 sum float: 0.75
+done

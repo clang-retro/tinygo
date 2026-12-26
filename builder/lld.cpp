@@ -25,7 +25,16 @@ extern "C" {
 bool tinygo_link(int argc, char **argv) {
 	configure();
 	std::vector<const char*> args(argv, argv + argc);
-	lld::Result r = lld::lldMain(args, llvm::outs(), llvm::errs(), LLD_ALL_DRIVERS);
+	// The drivers that TinyGo links in. LLD_ALL_DRIVERS can name more
+	// drivers in an LLVM fork, so the list is explicit.
+	static const lld::DriverDef drivers[] = {
+		{lld::WinLink, &lld::coff::link},
+		{lld::Gnu, &lld::elf::link},
+		{lld::MinGW, &lld::mingw::link},
+		{lld::Darwin, &lld::macho::link},
+		{lld::Wasm, &lld::wasm::link},
+	};
+	lld::Result r = lld::lldMain(args, llvm::outs(), llvm::errs(), drivers);
 	return !r.retCode;
 }
 

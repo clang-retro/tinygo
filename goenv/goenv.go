@@ -28,6 +28,7 @@ var Keys = []string{
 	"GOCACHE",
 	"CGO_ENABLED",
 	"TINYGOROOT",
+	"CLANGRETRO",
 }
 
 func init() {
@@ -160,6 +161,8 @@ func Get(name string) string {
 		return "1"
 	case "TINYGOROOT":
 		return sourceDir()
+	case "CLANGRETRO":
+		return clangRetroDir()
 	case "WASMOPT":
 		if path := os.Getenv("WASMOPT"); path != "" {
 			err := WasmOptCheckVersion(path)
@@ -435,4 +438,32 @@ func findSystemClangResources(TINYGOROOT string) string {
 
 	// Could not find it.
 	return ""
+}
+
+// clangRetroDir returns the root directory of the clang-retro toolchain
+// package. The retro targets use its sysroots, and its clang driver links
+// their programs.
+//
+// The CLANGRETRO environment variable sets the directory. Without it, the
+// function looks for clang in PATH, and uses the parent of its directory
+// when that directory holds the clang-retro target configurations. It
+// returns an empty string when it finds no toolchain.
+func clangRetroDir() string {
+	if dir := os.Getenv("CLANGRETRO"); dir != "" {
+		return dir
+	}
+	clang, err := exec.LookPath("clang")
+	if err != nil {
+		return ""
+	}
+	clang, err = filepath.EvalSymlinks(clang)
+	if err != nil {
+		return ""
+	}
+	bin := filepath.Dir(clang)
+	// amiga.cfg is in each clang-retro package, and in no other clang.
+	if _, err := os.Stat(filepath.Join(bin, "amiga.cfg")); err != nil {
+		return ""
+	}
+	return filepath.Dir(bin)
 }

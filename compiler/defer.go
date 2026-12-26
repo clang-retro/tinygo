@@ -145,9 +145,13 @@ movl %esi, 12(%ebx)
 movl %edi, 16(%ebx)
 movl %ebp, 20(%ebx)
 1:`
-		constraints = "={eax},{ebx},~{ecx},~{edx},~{xmm0},~{xmm1},~{xmm2},~{xmm3},~{xmm4},~{xmm5},~{xmm6},~{xmm7},~{fpsr},~{fpcr},~{flags},~{dirflag},~{memory}"
-		// This doesn't include the floating point stack because TinyGo uses
-		// newer floating point instructions.
+		constraints = "={eax},{ebx},~{ecx},~{edx},~{fpsr},~{fpcr},~{flags},~{dirflag},~{memory}"
+		if b.hasFeature("sse") {
+			constraints += ",~{xmm0},~{xmm1},~{xmm2},~{xmm3},~{xmm4},~{xmm5},~{xmm6},~{xmm7}"
+		}
+		// This doesn't include the x87 register stack: the calling
+		// convention makes it empty at each call, and so also at the
+		// landing pad.
 	case "x86_64":
 		asmString = `
 leaq 1f(%rip), %rax
@@ -227,6 +231,23 @@ sw $$ra, 4($$5)
 			// results in a crash: "This value type is not natively supported!"
 			// So only add them when using hardfloat.
 			constraints += ",~{$f0},~{$f1},~{$f2},~{$f3},~{$f4},~{$f5},~{$f6},~{$f7},~{$f8},~{$f9},~{$f10},~{$f11},~{$f12},~{$f13},~{$f14},~{$f15},~{$f16},~{$f17},~{$f18},~{$f19},~{$f20},~{$f21},~{$f22},~{$f23},~{$f24},~{$f25},~{$f26},~{$f27},~{$f28},~{$f29},~{$f30},~{$f31}"
+		}
+	case "m68k":
+		// a0 holds the defer frame, and d0 is the flag (zero or non-zero).
+		// a4, a5 and a6 can be the frame pointer or a base register,
+		// depending on the system. They are saved in the frame for
+		// tinygo_longjmp, not clobbered.
+		asmString = `
+lea (1f,%pc), %a1
+move.l %a1, (4,%a0)
+move.l %a4, (8,%a0)
+move.l %a5, (12,%a0)
+move.l %a6, (16,%a0)
+moveq #0, %d0
+1:`
+		constraints = "={d0},{a0},~{d1},~{d2},~{d3},~{d4},~{d5},~{d6},~{d7},~{a1},~{a2},~{a3},~{ccr},~{memory}"
+		if b.hasFeature("isa-68881") {
+			constraints += ",~{fp0},~{fp1},~{fp2},~{fp3},~{fp4},~{fp5},~{fp6},~{fp7}"
 		}
 	case "riscv32", "riscv64":
 		if b.archFamily() == "riscv32" {

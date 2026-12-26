@@ -1,4 +1,4 @@
-//go:build nintendoswitch
+//go:build tinygo.libcos
 
 package syscall
 
@@ -71,11 +71,11 @@ const (
 	O_WRONLY = 1
 	O_RDWR   = 2
 
+	// These values are the same in Linux and in newlib (picolibc). O_EXCL and
+	// O_SYNC differ, so they are in a file for each C library.
 	O_CREAT  = 0100
 	O_TRUNC  = 01000
 	O_APPEND = 02000
-	O_EXCL   = 0200
-	O_SYNC   = 010000
 
 	O_CLOEXEC = 0
 )

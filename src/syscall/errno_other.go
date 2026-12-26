@@ -1,4 +1,4 @@
-//go:build !js && !tinygo.wasi && !windows
+//go:build !js && !tinygo.wasi && !windows && !clangretro
 
 package syscall
 

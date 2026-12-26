@@ -2,14 +2,18 @@ package builder
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"go/scanner"
 	"go/token"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
+
+	"github.com/tinygo-org/tinygo/goenv"
 )
 
 // runCCompiler invokes a C compiler with the given arguments.
@@ -57,7 +61,14 @@ func runCCompiler(flags ...string) error {
 
 // link invokes a linker with the given name and flags.
 func link(linker string, flags []string, env ...string) error {
-	// We only support LLD.
+	if linker == "clang-retro" {
+		// The clang driver of the clang-retro toolchain package. It runs lld
+		// and then converts the program to the executable format of the
+		// target system.
+		return linkClangRetro(flags, env)
+	}
+
+	// Otherwise, we only support LLD.
 	if linker != "ld.lld" && linker != "wasm-ld" {
 		return fmt.Errorf("unexpected: linker %s should be ld.lld or wasm-ld", linker)
 	}
@@ -200,4 +211,21 @@ func (e LinkerError) Error() string {
 // HasBuiltinTools reports whether clang and lld are linked into TinyGo.
 func HasBuiltinTools() bool {
 	return hasBuiltinTools
+}
+
+// linkClangRetro links a program with the clang driver of the clang-retro
+// toolchain package.
+//
+// flags are the driver arguments, and env holds extra environment variables
+// for the driver.
+func linkClangRetro(flags []string, env []string) error {
+	root := goenv.Get("CLANGRETRO")
+	if root == "" {
+		return errors.New("cannot find the clang-retro toolchain: set CLANGRETRO to its directory")
+	}
+	cmd := exec.Command(filepath.Join(root, "bin", "clang"), flags...)
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+	cmd.Env = append(os.Environ(), env...)
+	return cmd.Run()
 }

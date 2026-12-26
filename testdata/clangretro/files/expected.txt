@@ -1,0 +1,6 @@
+args: [a b]
+write: <nil>
+read: "hello file\n" <nil>
+readat: "file" <nil>
+exclusive create fails: true
+missing file: true
