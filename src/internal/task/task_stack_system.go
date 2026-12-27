@@ -1,4 +1,4 @@
-//go:build (scheduler.tasks || scheduler.cores) && (amd64 || arm64 || 386 || (arm && !cortexm && !avr && !xtensa && !tinygo.riscv) || mips || mipsle)
+//go:build (scheduler.tasks || scheduler.cores) && (amd64 || arm64 || 386 || (arm && !cortexm && !avr && !xtensa && !tinygo.riscv) || mips || mipsle || m68k)
 
 package task
 

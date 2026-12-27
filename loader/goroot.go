@@ -246,7 +246,7 @@ func listGorootMergeLinks(goroot, tinygoroot string, overrides map[string]goroot
 // with the TinyGo version. This is the case on some targets.
 func needsSyscallPackage(buildTags []string) bool {
 	for _, tag := range buildTags {
-		if tag == "baremetal" || tag == "nintendoswitch" || tag == "tinygo.wasm" {
+		if tag == "baremetal" || tag == "tinygo.libcos" || tag == "tinygo.wasm" {
 			return true
 		}
 	}

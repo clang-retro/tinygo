@@ -1,0 +1,7 @@
+checksum: 190
+gc cycles > 0: true
+goroutines: 30
+no panic
+recovered: odd 3
+slept >= 50ms: true
+done

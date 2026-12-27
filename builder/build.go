@@ -861,7 +861,17 @@ func Build(pkgName, outpath, tmpdir string, config *compileopts.Config) (*BuildR
 		dependencies: []*compileJob{programJob},
 		result:       objfile,
 		run: func(*compileJob) error {
-			llvmBuf := llvm.WriteThinLTOBitcodeToMemoryBuffer(mod)
+			var llvmBuf llvm.MemoryBuffer
+			if config.Target.NoLTO {
+				// The linker cannot do LTO, so generate machine code here.
+				var err error
+				llvmBuf, err = machine.EmitToMemoryBuffer(mod, llvm.ObjectFile)
+				if err != nil {
+					return err
+				}
+			} else {
+				llvmBuf = llvm.WriteThinLTOBitcodeToMemoryBuffer(mod)
+			}
 			err := os.WriteFile(objfile, llvmBuf.Bytes(), 0666)
 			llvmBuf.Dispose()
 			// Only the stack size analysis in the link job reads the module
@@ -1004,9 +1014,9 @@ func Build(pkgName, outpath, tmpdir string, config *compileopts.Config) (*BuildR
 			// while we're at it. Relocations can only be compressed when debug
 			// information is stripped.
 			ldflags = append(ldflags, "--strip-debug", "--compress-relocations")
-		} else if config.Target.Linker == "ld.lld" {
-			// ld.lld is also used on Linux.
-			ldflags = append(ldflags, "--strip-debug")
+		} else if config.Target.Linker == "ld.lld" || config.Target.Linker == "clang-retro" {
+			// ld.lld is also used on Linux, and by the clang-retro driver.
+			ldflags = append(ldflags, config.LinkerArgs("--strip-debug")...)
 		} else {
 			// Other linkers may have different flags.
 			return nil, errors.New("cannot remove debug information: unknown linker: " + config.Target.Linker)
@@ -1030,10 +1040,14 @@ func Build(pkgName, outpath, tmpdir string, config *compileopts.Config) (*BuildR
 						return err
 					}
 				}
-				ldflags = append(ldflags, linkerInput)
+				// The clang-retro driver would compile a .bc file again, so
+				// the inputs go straight to the linker.
+				ldflags = append(ldflags, config.LinkerArgs(linkerInput)...)
 			}
-			ldflags = append(ldflags, "-mllvm", "-mcpu="+config.CPU())
-			ldflags = append(ldflags, "-mllvm", "-mattr="+config.Features()) // needed for MIPS softfloat
+			if !config.Target.NoLTO {
+				ldflags = append(ldflags, config.LinkerArgs("-mllvm", "-mcpu="+config.CPU())...)
+				ldflags = append(ldflags, config.LinkerArgs("-mllvm", "-mattr="+config.Features())...) // needed for MIPS softfloat
+			}
 			switch config.LinkerFlavor() {
 			case "coff":
 				// Options for driving ld.lld in PE/COFF mode.
@@ -1056,18 +1070,21 @@ func Build(pkgName, outpath, tmpdir string, config *compileopts.Config) (*BuildR
 					// Without this, the random tmpdir ends up in the binary.
 					ldflags = append(ldflags, "-oso_prefix", tmpdir+string(filepath.Separator))
 				}
-			case "gnu":
+			case "gnu", "clang-retro":
 				// Options for the ELF linker.
-				ldflags = append(ldflags,
+				if config.Target.NoLTO {
+					break
+				}
+				ldflags = append(ldflags, config.LinkerArgs(
 					"--lto-O"+strconv.Itoa(speedLevel),
 					"--thinlto-cache-dir="+filepath.Join(cacheDir, "thinlto"),
-				)
+				)...)
 			default:
 				return fmt.Errorf("unknown linker flavor: %s", config.LinkerFlavor())
 			}
 			if config.CodeModel() != "default" {
 				ldflags = append(ldflags,
-					"-mllvm", "-code-model="+config.CodeModel())
+					config.LinkerArgs("-mllvm", "-code-model="+config.CodeModel())...)
 			}
 			if sizeLevel >= 2 && llvm.VersionMajor < 19 {
 				// LLVM 19 and later skip loop header duplication for minsize

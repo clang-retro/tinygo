@@ -1,0 +1,150 @@
+# Build TinyGo against the clang-retro LLVM and run the clang-retro targets in
+# emulators. A pull request tests only the targets that its changes affect. A
+# push to main tests all targets.
+name: clang-retro
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  LLVM_TAG: llvm24
+  # Change this value to discard the cached LLVM build.
+  LLVM_CACHE_VERSION: v1
+
+jobs:
+  changes:
+    name: Select targets
+    runs-on: ubuntu-24.04
+    outputs:
+      targets: ${{ steps.select.outputs.targets }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - id: select
+        name: Select the targets to test
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          all="amigaos amigaos-68020 amigaos-68040 msdos"
+          if [ "$EVENT" != pull_request ]; then
+            echo "targets=$all" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          files=$(git diff --name-only "$BASE...HEAD")
+          targets=""
+          # Files for one CPU family test only that family.
+          if grep -qiE 'm68k|targets/amigaos' <<<"$files"; then
+            targets="amigaos amigaos-68020 amigaos-68040"
+          fi
+          if grep -qE '_386\.|targets/msdos' <<<"$files"; then
+            targets="$targets msdos"
+          fi
+          # Shared code tests all targets.
+          if grep -qE '^(builder|compileopts|compiler|interp|transform|loader|goenv|make|misc/clangretro|testdata/clangretro|src/runtime|src/internal/task|src/os|src/syscall|src/crypto/rand)/|^targets/clangretro\.json|^\.github/workflows/clang-retro\.yml|^go\.(mod|sum)' <<<"$files"; then
+            targets=$all
+          fi
+          echo "targets=$(echo $targets | xargs -n1 | sort -u | xargs)" >> "$GITHUB_OUTPUT"
+
+  test:
+    name: Test ${{ needs.changes.outputs.targets }}
+    needs: changes
+    if: needs.changes.outputs.targets != ''
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Check out the submodules that the build needs
+        run: git submodule update --init --depth 1 src/net
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.27.1'
+          cache: true
+      - name: Install build tools and emulators
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build ccache clang lld dosbox
+          python3 -m venv "$HOME/venv"
+          "$HOME/venv/bin/pip" install amitools machine68k greenlet
+          echo "$HOME/venv/bin" >> "$GITHUB_PATH"
+      - name: Find the clang-retro LLVM commit
+        id: llvm
+        run: echo "sha=$(git ls-remote https://github.com/clang-retro/llvm refs/heads/main | cut -f1)" >> "$GITHUB_OUTPUT"
+      - name: Check out clang-retro LLVM
+        run: |
+          git init -q llvm
+          git -C llvm fetch -q --depth 1 https://github.com/clang-retro/llvm ${{ steps.llvm.outputs.sha }}
+          git -C llvm checkout -q FETCH_HEAD
+      # Save the caches right after the build, so that a test failure does not
+      # discard them.
+      - name: Restore the LLVM build
+        id: cache-llvm
+        uses: actions/cache/restore@v5
+        with:
+          path: llvm-build
+          key: llvm-build-${{ env.LLVM_CACHE_VERSION }}-${{ steps.llvm.outputs.sha }}
+      - name: Restore ccache
+        if: steps.cache-llvm.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@v5
+        with:
+          path: ~/.cache/ccache
+          key: ccache-${{ env.LLVM_CACHE_VERSION }}-${{ steps.llvm.outputs.sha }}
+          restore-keys: ccache-${{ env.LLVM_CACHE_VERSION }}-
+      - name: Build LLVM
+        if: steps.cache-llvm.outputs.cache-hit != 'true'
+        run: |
+          export CCACHE_DIR=$HOME/.cache/ccache CCACHE_MAXSIZE=2G
+          cmake -G Ninja -S llvm/llvm -B llvm-build \
+            -DCMAKE_BUILD_TYPE=Release -DLLVM_ENABLE_ASSERTIONS=OFF \
+            -DLLVM_ENABLE_PROJECTS="clang;lld" \
+            -DLLVM_TARGETS_TO_BUILD="X86;ARM;AArch64;AVR;Mips;RISCV;WebAssembly" \
+            -DLLVM_EXPERIMENTAL_TARGETS_TO_BUILD="M68k" \
+            -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DLLVM_USE_LINKER=lld \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DLLVM_INCLUDE_BENCHMARKS=OFF -DLLVM_INCLUDE_EXAMPLES=OFF -DLLVM_INCLUDE_TESTS=OFF \
+            -DLLVM_INCLUDE_DOCS=OFF -DCLANG_ENABLE_CIR=OFF -DCLANG_ENABLE_STATIC_ANALYZER=OFF \
+            -DCLANG_ENABLE_ARCMT=OFF -DLIBCLANG_BUILD_STATIC=ON -DLLVM_TOOL_CLANG_TOOLS_EXTRA_BUILD=OFF \
+            -DLLVM_ENABLE_ZLIB=OFF -DLLVM_ENABLE_ZSTD=OFF -DLLVM_ENABLE_LIBXML2=OFF \
+            -DLLVM_ENABLE_LIBEDIT=OFF -DLLVM_ENABLE_TERMINFO=OFF -DLLVM_ENABLE_Z3_SOLVER=OFF \
+            -DLLVM_ENABLE_LIBPFM=OFF -DLLVM_ENABLE_BINDINGS=OFF -DLLVM_PARALLEL_LINK_JOBS=1
+          make llvm-build LLVM_BUILDDIR=llvm-build LLVM_TAG=$LLVM_TAG
+          # Keep only the libraries, the tools and the generated headers.
+          find llvm-build -name '*.o' -delete
+          find llvm-build -name CMakeFiles -type d -prune -exec rm -rf {} +
+          rm -f llvm-build/lib/libclang.so* llvm-build/lib/libclang-cpp.so*
+          ccache -s
+      - name: Save ccache
+        if: steps.cache-llvm.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: ~/.cache/ccache
+          key: ccache-${{ env.LLVM_CACHE_VERSION }}-${{ steps.llvm.outputs.sha }}
+      - name: Save the LLVM build
+        if: steps.cache-llvm.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: llvm-build
+          key: llvm-build-${{ env.LLVM_CACHE_VERSION }}-${{ steps.llvm.outputs.sha }}
+      - name: Build TinyGo
+        run: make tinygo LLVM_BUILDDIR=llvm-build CLANG_SRC=llvm/clang LLD_SRC=llvm/lld LLVM_TAG=$LLVM_TAG
+      - name: Install the clang-retro toolchain
+        run: |
+          curl -fsSL -o tc.tar.xz https://github.com/clang-retro/toolchain/releases/download/nightly/clang-retro-linux-x86_64.tar.xz
+          tar -xJf tc.tar.xz
+          # Use the linker from this LLVM build. LTO needs the same code
+          # generator as the TinyGo build.
+          cp llvm-build/bin/lld clang-retro-linux-x86_64/bin/lld
+          echo "CLANGRETRO=$PWD/clang-retro-linux-x86_64" >> "$GITHUB_ENV"
+      - name: Run the tests in emulators
+        run: misc/clangretro/run-tests.sh ${{ needs.changes.outputs.targets }}

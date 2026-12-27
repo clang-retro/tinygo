@@ -6,6 +6,12 @@ TinyGo is a Go compiler intended for use in small places such as microcontroller
 
 It reuses libraries used by the [Go language tools](https://golang.org/pkg/go/) alongside [LLVM](http://llvm.org) to provide an alternative way to compile programs written in the Go programming language.
 
+## clang-retro
+
+This fork builds TinyGo with the [clang-retro](https://github.com/clang-retro) compiler. It runs Go programs on old systems that Go does not support. AmigaOS (68000 to 68040) and 32-bit DOS work now, with garbage collection, goroutines and `recover`. Other systems from the clang-retro family come next.
+
+Read [docs/clang-retro.md](docs/clang-retro.md) to build TinyGo and to use the new targets.
+
 > [!IMPORTANT]
 > You can help TinyGo with a financial contribution using OpenCollective. Please see https://opencollective.com/tinygo for more information. Thank you!
 

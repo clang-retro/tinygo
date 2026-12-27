@@ -1,0 +1,18 @@
+{
+	"inherits": ["clangretro"],
+	"llvm-target": "m68k-unknown-amigaos",
+	"cpu": "M68000",
+	"goarch": "mips",
+	"build-tags": ["amigaos", "m68k", "mips"],
+	"cflags": [
+		"--sysroot={clang-retro}/m68k-amigaos"
+	],
+	"ldflags": [
+		"--target=m68k-amigaos"
+	],
+	"extra-files": [
+		"src/runtime/asm_m68k.S",
+		"src/internal/task/task_stack_m68k.S"
+	],
+	"emulator": "vamos {}"
+}

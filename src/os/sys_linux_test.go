@@ -1,4 +1,4 @@
-//go:build !baremetal && !tinygo.wasm && !nintendoswitch
+//go:build !baremetal && !tinygo.wasm && !tinygo.libcos
 
 package os_test
 

@@ -1,4 +1,4 @@
-//go:build darwin || (linux && !baremetal && !tinygo.wasm && !nintendoswitch)
+//go:build darwin || (linux && !baremetal && !tinygo.wasm && !tinygo.libcos)
 
 package runtime
 
@@ -111,21 +111,7 @@ var (
 //go:linkname os_runtime_args os.runtime_args
 func os_runtime_args() []string {
 	if args == nil {
-		// Make args slice big enough so that it can store all command line
-		// arguments.
-		args = make([]string, main_argc)
-
-		// Initialize command line parameters.
-		argv := main_argv
-		for i := 0; i < int(main_argc); i++ {
-			// Convert the C string to a Go string.
-			length := strlen(*argv)
-			arg := (*_string)(unsafe.Pointer(&args[i]))
-			arg.length = length
-			arg.ptr = (*byte)(*argv)
-			// This is the Go equivalent of "argv++" in C.
-			argv = (*unsafe.Pointer)(unsafe.Add(unsafe.Pointer(argv), unsafe.Sizeof(argv)))
-		}
+		args = argvToStrings(make([]string, main_argc), main_argv)
 	}
 	return args
 }

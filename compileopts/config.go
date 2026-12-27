@@ -439,7 +439,7 @@ func (c *Config) DefaultBinaryExtension() string {
 func (c *Config) CFlags(libclang bool) []string {
 	var cflags []string
 	for _, flag := range c.Target.CFlags {
-		cflags = append(cflags, strings.ReplaceAll(flag, "{root}", goenv.Get("TINYGOROOT")))
+		cflags = append(cflags, ExpandPath(flag))
 	}
 	resourceDir := goenv.ClangResourceDir(libclang || c.TrimPath())
 	if resourceDir != "" {
@@ -606,9 +606,9 @@ func (c *Config) LDFlags() []string {
 	// Merge and adjust LDFlags.
 	var ldflags []string
 	for _, flag := range c.Target.LDFlags {
-		ldflags = append(ldflags, strings.ReplaceAll(flag, "{root}", root))
+		ldflags = append(ldflags, ExpandPath(flag))
 	}
-	ldflags = append(ldflags, "-L", root)
+	ldflags = append(ldflags, c.LinkerArgs("-L", root)...)
 	if c.Target.LinkerScript != "" {
 		ldflags = append(ldflags, "-T", c.Target.LinkerScript)
 		if c.Scheduler() == "cores" {
@@ -621,6 +621,27 @@ func (c *Config) LDFlags() []string {
 	ldflags = append(ldflags, c.Options.ExtLDFlags...)
 
 	return ldflags
+}
+
+// ExpandPath replaces the directory variables of a target file in s:
+// {root} with TINYGOROOT and {clang-retro} with the root of the clang-retro
+// toolchain package.
+func ExpandPath(s string) string {
+	s = strings.ReplaceAll(s, "{root}", goenv.Get("TINYGOROOT"))
+	if strings.Contains(s, "{clang-retro}") {
+		s = strings.ReplaceAll(s, "{clang-retro}", goenv.Get("CLANGRETRO"))
+	}
+	return s
+}
+
+// LinkerArgs returns the arguments args for the linker. The clang-retro
+// linker is the clang driver of the toolchain package, so the arguments for
+// lld go after -Wl. Other linkers get args unchanged.
+func (c *Config) LinkerArgs(args ...string) []string {
+	if c.LinkerFlavor() != "clang-retro" {
+		return args
+	}
+	return []string{"-Wl," + strings.Join(args, ",")}
 }
 
 // LinkerFlavor returns how the configured linker should be driven.

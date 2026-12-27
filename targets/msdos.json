@@ -1,0 +1,18 @@
+{
+	"inherits": ["clangretro"],
+	"llvm-target": "i386-pc-msdos",
+	"no-lto": true,
+	"cpu": "i386",
+	"goarch": "386",
+	"build-tags": ["msdos", "386"],
+	"cflags": [
+		"--sysroot={clang-retro}/i386-msdos"
+	],
+	"ldflags": [
+		"--target=i386-pc-msdos"
+	],
+	"extra-files": [
+		"src/runtime/asm_386.S",
+		"src/internal/task/task_stack_386.S"
+	]
+}

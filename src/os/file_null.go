@@ -1,4 +1,4 @@
-//go:build baremetal || (tinygo.wasm && !tinygo.wasi) || nintendoswitch
+//go:build baremetal || (tinygo.wasm && !tinygo.wasi) || tinygo.libcos
 
 package os
 
@@ -8,7 +8,13 @@ import (
 	"time"
 )
 
-func openFileNoMount(name string, flag int) (*File, error) {
+// openNullDevice opens DevNull. It is the only file without a mounted file
+// system, unless the target has a C library file layer.
+//
+// Parameters:
+//   - name: the file name. Only DevNull is valid.
+//   - flag: the open flags, as for OpenFile.
+func openNullDevice(name string, flag int) (*File, error) {
 	if name != DevNull {
 		return nil, &PathError{Op: "open", Path: name, Err: ErrNotExist}
 	}

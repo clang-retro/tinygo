@@ -1,0 +1,4 @@
+{
+	"inherits": ["amigaos"],
+	"cpu": "M68040"
+}

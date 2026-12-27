@@ -1,4 +1,4 @@
-//go:build !(darwin || (linux && !baremetal && !tinygo.wasm && !nintendoswitch))
+//go:build !(darwin || (linux && !baremetal && !tinygo.wasm && !tinygo.libcos))
 
 package runtime
 
