@@ -1,7 +1,6 @@
 {
 	"inherits": ["clangretro"],
 	"llvm-target": "i386-pc-msdos",
-	"no-lto": true,
 	"cpu": "i386",
 	"goarch": "386",
 	"build-tags": ["msdos", "386"],

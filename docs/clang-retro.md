@@ -63,8 +63,8 @@ All targets have these features:
    ```
 
 6. Copy `llvm-build/bin/lld` to the `bin` folder of the toolchain package, in
-   place of `lld`. TinyGo uses link-time optimization on AmigaOS, so the linker
-   must have the same code generator as TinyGo. Do this step until the
+   place of `lld`. TinyGo uses link-time optimization, so the linker must have
+   the same code generator as TinyGo. Do this step until the
    toolchain package contains the same LLVM commit.
 
 ## Use a target
@@ -122,9 +122,13 @@ The driver knows the system linker, the start-up code and the libraries for
 each system. TinyGo puts each linker option behind `-Wl,`, because the driver
 must not compile the bitcode files again.
 
-The DOS linker (`omf-ld`) cannot do link-time optimization. For this reason,
-`msdos.json` sets `"no-lto": true`. TinyGo then generates machine code for the
-program and does not give LTO options to the linker.
+The DOS linker (`omf-ld`) links LE programs with the lld ELF linker, so it can
+do link-time optimization. LTO makes the DOS programs approximately 15%
+smaller.
+
+The target option `"no-lto": true` is for a linker that cannot do LTO. With
+this option, TinyGo generates machine code for the program and does not give
+LTO options to the linker. No clang-retro target uses it at this time.
 
 ### Runtime
 
@@ -188,7 +192,5 @@ These items do not work, or are not available yet:
 - **Crypto random numbers.** The systems have no hardware random source, and
   the runtime has no other source of entropy. Do not use `crypto/rand` on
   these targets.
-- **LTO on DOS.** `omf-ld` cannot do link-time optimization. The programs are
-  larger than with LTO.
 - **The precise garbage collector.** The targets use the conservative
   collector.
